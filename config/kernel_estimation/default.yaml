@@ -1,0 +1,40 @@
+experiment:
+  name: kernel_estimation
+  output_dir: results
+dataset:
+  hq_dir: data/GIST_Public_Data/Train/HQ
+  lq_dir: data/GIST_Public_Data/Train/LQ
+  extension: .png
+  train_ratio: 0.8
+runtime:
+  seed: 42
+  device: cuda  # auto / cuda / cpu (CUDA unavailable: CPU fallback)
+  dtype: float64
+  num_threads: auto
+  kernel_gram_backend: auto  # CUDA: FP64 SYRK for every kernel size; GEMM fallback if unavailable.
+  kernel_tile_size: 128  # Common workspace tile size for every kernel/backend. Pixel stride stays 1.
+  kernel_system_cache: true  # Reuse G/q across stages under results/<experiment>/cache/normal_equations/.
+kernel:
+  size: 51
+clustering:
+  n_clusters: 5
+  n_init: 20
+  max_iter: 300
+initial:
+  gamma: 1.0
+joint:
+  method: nnls_inner
+  size: 51
+  gamma: 1.0
+  boundary: zero
+  estimation_border: radius  # Inner fitting excludes size//2 pixels; evaluation stays fixed at 25.
+  methods:
+    ls_full: {solver: ls, border: 0}
+    ls_inner: {solver: ls, border: radius}
+    nnls_inner: {solver: nnls, border: radius}
+evaluation:
+  border: 25  # Shared evaluation region, sufficient for kernels up to 51x51.
+ablation:
+  method: nnls_inner
+  sizes: [5, 7, 9, 11, 15, 19, 23, 27, 31, 35, 37, 39, 41, 45, 51]
+  gammas: [0.0, 1.0e-3, 1.0e-2, 1.0e-1, 1.0, 10.0, 100.0, 1000.0, 10000.0]

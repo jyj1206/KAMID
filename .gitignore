@@ -225,7 +225,6 @@ __marimo__/
 # Datasets
 data/
 dataset/
-datasets/
 
 # Model weights and checkpoints
 weights/

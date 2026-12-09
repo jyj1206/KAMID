@@ -1,0 +1,14 @@
+# Python 3.12
+torch==2.12.0
+torchvision==0.27.0
+numpy==2.4.4
+scipy==1.18.1
+scikit-learn==1.9.1
+joblib==1.6.0
+threadpoolctl==3.8.0
+matplotlib==3.11.2
+PyYAML==6.0.3
+opencv-python-headless==5.1.0.95
+torchmetrics==1.9.0
+tqdm==4.70.1
+tensorboard==2.21.0

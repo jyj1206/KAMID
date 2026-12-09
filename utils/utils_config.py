@@ -4,6 +4,10 @@ from datetime import datetime
 import re
 import yaml
 
+from .utils_io import resolve
+
+CLASSIFIER_MODES = ("original", "original_plus_synthetic")
+
 
 def load_config(path):
     with Path(path).open("r", encoding="utf-8") as file:
@@ -155,3 +159,85 @@ def _slugify(value):
     value = value.strip("._-")
 
     return value or "unknown"
+
+
+def read_classifier_config(path):
+    config = load_config(resolve(path))
+    if config['model']['num_classes'] != 5:
+        raise ValueError('This experiment requires five fixed kernel classes.')
+    t = config['training']
+    if type(t['batch_size']) is not int or t['batch_size'] <= 0:
+        raise ValueError('batch_size must be a positive integer.')
+    if t['mode'] not in CLASSIFIER_MODES:
+        raise ValueError(f'Unknown classifier mode: {t["mode"]}')
+    if type(t['epochs']) is not int or t['epochs'] < 1:
+        raise ValueError('epochs must be a positive integer.')
+    if not 0 < t['min_lr_ratio'] <= 1 or not 0 < t['warmup_start_ratio'] <= 1:
+        raise ValueError('LR ratios must be in (0, 1].')
+    if t['warmup_updates'] < 0:
+        raise ValueError('Invalid warm-up interval.')
+    if type(t['validate_every_epochs']) is not int or t['validate_every_epochs'] < 1:
+        raise ValueError('validate_every_epochs must be a positive integer.')
+    if min(t['backbone_lr'], t['head_lr']) <= 0 or t['weight_decay'] < 0:
+        raise ValueError('Invalid optimizer settings.')
+    if config['dataset']['crop_size'] < 1 or config['dataset']['crop_border'] < 0:
+        raise ValueError('Invalid crop settings.')
+    return config
+
+
+def read_deblur_config(path):
+    import math
+
+    config = load_config(resolve(path))
+    name = config['model']['name']
+    if name not in ('kamir', 'nafnet', 'wiener'):
+        raise ValueError('model.name must be kamir, nafnet or wiener.')
+    if name in ('kamir', 'wiener') and not config.get('kernel'):
+        raise ValueError('A kernel pool and classifier checkpoint are required.')
+    if name != 'wiener' and config['model']['initialization'] not in ('pretrained', 'scratch'):
+        raise ValueError('initialization must be pretrained or scratch.')
+    if config['runtime']['num_workers'] < 0 or config['runtime']['num_threads'] < 1:
+        raise ValueError('Invalid worker or thread count.')
+
+    training = config.get('training')
+    if training:
+        if name == 'wiener':
+            raise ValueError('Wiener filtering does not use gradient-based training.')
+        mode = training.get('mode', 'split')
+        if mode not in ('split', 'final'):
+            raise ValueError('training.mode must be split or final.')
+        keys = ('iterations', 'batch_size', 'save_every', 'log_every')
+        if mode == 'split':
+            keys += ('validate_every',)
+        elif training.get('validate_every') is not None:
+            raise ValueError('Final training does not run validation; omit validate_every or set it to null.')
+        for key in keys:
+            if type(training[key]) is not int or training[key] < 1:
+                raise ValueError(f'training.{key} must be a positive integer.')
+        sources = config['dataset']['sources']
+        if not isinstance(sources, list) or not sources or any(source not in ('original', 'synthetic', 'div2k') for source in sources):
+            raise ValueError('dataset.sources must list original, synthetic or div2k.')
+        if len(set(sources)) != len(sources) or 'original' not in sources:
+            raise ValueError('dataset.sources must include original without duplicates.')
+        val_synthetic = config['dataset'].get('validation_synthetic_dir')
+        if val_synthetic and (mode != 'final' or 'synthetic' not in sources):
+            raise ValueError('validation_synthetic_dir requires final training with synthetic data.')
+        if mode == 'final' and 'synthetic' in sources:
+            if not val_synthetic:
+                raise ValueError('Final synthetic training requires dataset.validation_synthetic_dir.')
+            if resolve(val_synthetic).resolve() == resolve(config['dataset']['synthetic_dir']).resolve():
+                raise ValueError('Train and validation synthetic directories must be separate.')
+        if training['optimizer'] != 'adamw' or training['scheduler'] != 'constant':
+            raise ValueError('Deblur experiments use AdamW with a constant LR.')
+        for key in ('lr', 'grad_clip'):
+            if not math.isfinite(training[key]) or training[key] <= 0:
+                raise ValueError(f'Invalid {key}.')
+        if not math.isfinite(training['weight_decay']) or training['weight_decay'] < 0:
+            raise ValueError('Invalid weight decay.')
+        if len(training['betas']) != 2 or any(not 0 <= b < 1 for b in training['betas']):
+            raise ValueError('Invalid AdamW betas.')
+        if type(config['dataset']['crop_size']) is not int or config['dataset']['crop_size'] < 16:
+            raise ValueError('crop_size must be an integer >= 16.')
+        if any(type(n) is not int or n < 1 or n > training['iterations'] for n in training['milestones']):
+            raise ValueError('Checkpoint milestones must be within the training budget.')
+    return config

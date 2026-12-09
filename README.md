@@ -1,1 +1,1 @@
-# Image Restoration Project Template
+# KAMID: Kernel-Aware Modulation for Image Deblurring

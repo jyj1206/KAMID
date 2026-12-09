@@ -1,0 +1,35 @@
+experiment:
+  output_dir: results/kernel_classifier/15k
+dataset:
+  assignments: results/kernel_estimation/assignments.csv
+  synthetic_dir: data/original_synthetic
+  test_dir: data/GIST_Public_Data/Test/LQ
+  crop_size: 224
+  crop_border: 20
+model:
+  num_classes: 5
+  pretrained: true
+  freeze_bn_stats: true
+  weights_dir: weights/imagenet
+runtime:
+  seed: 42
+  device: cuda  # auto / cuda / cuda:N / cpu
+  num_threads: 8
+  num_workers: 4
+  amp: true
+training:
+  mode: original_plus_synthetic
+  batch_size: 20
+  epochs: 750
+  backbone_lr: 0.0001
+  head_lr: 0.001
+  min_lr_ratio: 0.01
+  weight_decay: 0.0001
+  warmup_updates: 100
+  warmup_start_ratio: 0.1
+  validate_every_epochs: 5
+synthetic:
+  kernels: results/kernel_estimation/kernels/nnls_inner_31x31_gamma1/kernels.npy
+  seed: 42
+  sigma_min: 0.01
+  sigma_max: 0.04
