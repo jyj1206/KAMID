@@ -72,8 +72,7 @@ def run_ablation(dataset, prepared, config, output_dir, stage="methods", method=
     print(f"\n[ABLATION {stages.index(stage) + 1}/{len(stages)}] {stage}", flush=True)
     print("Selection: user choice after reviewing results; no automatic winner.", flush=True)
     print("Choose the method with --method; ablation.method in older YAML files is not used.", flush=True)
-    common_evaluation_border = evaluation_border(config)
-    print(f"Evaluation: full image + common inner region (border={common_evaluation_border}).", flush=True)
+    stage_evaluation_border = evaluation_border(config)
 
     if stage == "methods":
         progress = {"context": get_ablation_context(prepared, config), "completed": [], "selected": {}, "rows": []}
@@ -90,9 +89,12 @@ def run_ablation(dataset, prepared, config, output_dir, stage="methods", method=
             print(f"Fixed: method={chosen['method']}, gamma={chosen['gamma']}; one common size for all clusters.", flush=True)
         elif stage == "gammas":
             chosen = select_ablation_result(progress, "sizes", size if size is not None else selected.get("size"), output_dir)
+            stage_evaluation_border = chosen["size"] // 2
             progress["selected"] = {"method": chosen["method"], "size": chosen["size"]}
             cases = [{"group": stage, "name": str(float(value)), "method": chosen["method"], "size": chosen["size"], "border": chosen["border"], "solver": chosen["solver"], "gamma": value} for value in dict.fromkeys(config["ablation"]["gammas"])]
             print(f"Fixed: method={chosen['method']}, size={chosen['size']}, estimation border={chosen['border']}; comparing gamma.", flush=True)
+
+    print(f"Evaluation: full image + inner region (border={stage_evaluation_border}).", flush=True)
 
     # Rerunning a stage invalidates later choices; their old files are not active results.
     previous = stages[:stages.index(stage)]
@@ -131,14 +133,14 @@ def run_ablation(dataset, prepared, config, output_dir, stage="methods", method=
             folder = output_dir / name
             done += 1
             print(f"[EVALUATE {done}/{len(cases)}] {name}", flush=True)
-            mse, mse_inner = evaluate_and_save(dataset, prepared, result, case, folder, evaluation_border=common_evaluation_border)
+            mse, mse_inner = evaluate_and_save(dataset, prepared, result, case, folder, evaluation_border=stage_evaluation_border)
             if result["error"] is None:
                 for path in plot_kernels(result["kernels"], output_dir=folder / "figures", scale="peak"):
                     print(f"Saved: {path}", flush=True)
                 print(f"[RESULT] {name}: full={mse:.8f}, inner={mse_inner:.8f}", flush=True)
             else:
                 print(f"[FAILED] {name}: {result['error']}", flush=True)
-            progress["rows"].append({**case, "mse": mse, "mse_inner": mse_inner, "evaluation_border": common_evaluation_border, "error": result["error"]})
+            progress["rows"].append({**case, "mse": mse, "mse_inner": mse_inner, "evaluation_border": stage_evaluation_border, "error": result["error"]})
             save_ablation_progress(progress, output_dir)
 
     plot = {"methods": plot_method_comparison, "sizes": plot_elbow, "gammas": plot_gamma_sensitivity}[stage]

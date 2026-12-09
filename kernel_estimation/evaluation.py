@@ -71,9 +71,9 @@ def evaluate_and_save(dataset, prepared, result, settings, output_dir, evaluatio
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     image_scores, cluster_scores, mean_mse, mean_mse_inner = [], [], None, None
-    # Use the same evaluation region for every method, kernel size and gamma.
+    # Ablations pass their comparison region explicitly; final estimation uses the kernel radius.
     if evaluation_border is None:
-        evaluation_border = prepared["settings"]["size"] // 2
+        evaluation_border = settings["size"] // 2
 
     if result["error"] is None:
         image_scores, cluster_scores, mean_mse, mean_mse_inner = evaluate_kernels(dataset, prepared["val_indices"], prepared["labels"], result["kernels"], evaluation_border)

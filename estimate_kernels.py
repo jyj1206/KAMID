@@ -178,7 +178,7 @@ def run_estimate(dataset, prepared, config, output_dir, result_dir=None):
                    if config['runtime'].get('kernel_system_cache', True) else None))
     result = results[name]
 
-    evaluate_and_save(dataset, prepared, result, settings, folder, evaluation_border=evaluation_border(config))
+    evaluate_and_save(dataset, prepared, result, settings, folder, evaluation_border=size // 2)
 
     if result["error"] is not None:
         raise RuntimeError(result["error"])
@@ -259,7 +259,7 @@ def validate_config(config, mode):
                  else [config['joint'].get('size', config['kernel']['size'])])
         if any(type(size) is not int or size < 1 or size % 2 == 0 for size in sizes):
             raise ValueError('Kernel sizes must be positive odd integers.')
-        if evaluation_border(config) < max(sizes) // 2:
+        if mode == 'ablation' and evaluation_border(config) < max(sizes) // 2:
             raise ValueError('evaluation.border must cover the largest kernel radius.')
         for name in names:
             for size in sizes:

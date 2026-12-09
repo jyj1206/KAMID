@@ -27,13 +27,13 @@ joint:
   size: 51
   gamma: 1.0
   boundary: zero
-  estimation_border: radius  # Inner fitting excludes size//2 pixels; evaluation stays fixed at 25.
+  estimation_border: radius  # Inner fitting excludes size//2 pixels.
   methods:
     ls_full: {solver: ls, border: 0}
     ls_inner: {solver: ls, border: radius}
     nnls_inner: {solver: nnls, border: radius}
 evaluation:
-  border: 25  # Shared evaluation region, sufficient for kernels up to 51x51.
+  border: 25  # Shared by methods/sizes ablations; gammas/final estimate use size//2.
 ablation:
   method: nnls_inner
   sizes: [5, 7, 9, 11, 15, 19, 23, 27, 31, 35, 37, 39, 41, 45, 51]
