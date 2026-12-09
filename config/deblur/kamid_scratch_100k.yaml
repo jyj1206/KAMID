@@ -1,14 +1,13 @@
 experiment:
-  output_dir: results/deblur/kamir_ls_inner
+  output_dir: results/deblur/kamid_scratch_100k
 dataset:
   sources: [original]
   assignments: results/kernel_estimation/assignments.csv
   test_dir: data/GIST_Public_Data/Test/LQ
   crop_size: 256
 model:
-  name: kamir
-  initialization: pretrained
-  pretrained_weights: weights/nafnet/NAFNet-GoPro-width32.pth
+  name: kamid
+  initialization: scratch
   args:
     width: 32
     encoder_blocks:
@@ -27,7 +26,7 @@ model:
     pooling: local
     train_size: 256
 kernel:
-  path: results/kernel_estimation/kernels/ls_inner_31x31_gamma1/kernels.npy
+  path: results/kernel_estimation/kernels/nnls_inner_31x31_gamma1/kernels.npy
   classifier_weights: results/kernel_classifier/original/best.pt
 runtime:
   seed: 42
@@ -36,7 +35,7 @@ runtime:
   num_workers: 4
   amp: true
 training:
-  iterations: 20000  # optimizer update 수
+  iterations: 100000  # 장기 scratch 비교
   batch_size: 20
   optimizer: adamw
   lr: 0.0001
@@ -51,3 +50,4 @@ training:
   log_every: 100
   milestones:
   - 20000
+  - 100000

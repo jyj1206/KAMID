@@ -1,7 +1,7 @@
 from torch import nn
 from torch.nn import functional as F
 
-from .kamir_block import KAMIRBlock
+from .kamid_block import KAMIDBlock
 
 
 class NAFBackbone(nn.Module):
@@ -29,14 +29,14 @@ class NAFBackbone(nn.Module):
             pool_size = max(1, base_size // 2**level) if pooling == 'local' else None
             condition_dim = embedding_dim if level == 3 else None
             self.encoders.append(nn.Sequential(*[
-                KAMIRBlock(channels, pool_size, condition_dim) for _ in range(count)
+                KAMIDBlock(channels, pool_size, condition_dim) for _ in range(count)
             ]))
             self.downs.append(nn.Conv2d(channels, 2 * channels, 2, stride=2))
             channels *= 2
 
         pool_size = max(1, base_size // 16) if pooling == 'local' else None
         self.middle_blks = nn.Sequential(*[
-            KAMIRBlock(channels, pool_size) for _ in range(middle_blocks)
+            KAMIDBlock(channels, pool_size) for _ in range(middle_blocks)
         ])
 
         for stage, count in enumerate(decoder_blocks):
@@ -47,7 +47,7 @@ class NAFBackbone(nn.Module):
             channels //= 2
             pool_size = max(1, base_size // 2**(3 - stage)) if pooling == 'local' else None
             self.decoders.append(nn.Sequential(*[
-                KAMIRBlock(channels, pool_size) for _ in range(count)
+                KAMIDBlock(channels, pool_size) for _ in range(count)
             ]))
 
     def forward(self, image, embedding=None):

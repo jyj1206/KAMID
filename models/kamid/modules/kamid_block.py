@@ -12,7 +12,7 @@ class SimpleGate(nn.Module):
         return first * second
 
 
-class KAMIRBlock(nn.Module):
+class KAMIDBlock(nn.Module):
     def __init__(self, channels, pool_size=None, embedding_dim=None):
         super().__init__()
         expanded = channels * 2

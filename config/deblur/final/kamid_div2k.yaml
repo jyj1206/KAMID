@@ -1,14 +1,20 @@
 # Final deblur training: all task HQs, no validation or best-checkpoint selection.
 experiment:
-  output_dir: results/deblur/final/kamir_ls_inner
+  output_dir: results/deblur/final/kamid_div2k
 dataset:
   sources:
   - original
+  - synthetic
+  - div2k
   assignments: results/kernel_estimation/assignments.csv
   test_dir: data/GIST_Public_Data/Test/LQ
   crop_size: 256
+  synthetic_dir: data/original_synthetic
+  div2k_synthetic_dir: data/div2k_synthetic
+  div2k_count: 800
+  validation_synthetic_dir: data/validation_synthetic
 model:
-  name: kamir
+  name: kamid
   initialization: pretrained
   pretrained_weights: weights/nafnet/NAFNet-GoPro-width32.pth
   args:
@@ -29,7 +35,7 @@ model:
     pooling: local
     train_size: 256
 kernel:
-  path: results/kernel_estimation/kernels/ls_inner_31x31_gamma1/kernels.npy
+  path: results/kernel_estimation/kernels/nnls_inner_31x31_gamma1/kernels.npy
   classifier_weights: results/kernel_classifier/original/best.pt
 runtime:
   seed: 42
@@ -53,3 +59,8 @@ training:
   log_every: 100
   milestones: []
   mode: final
+synthetic:
+  kernels: results/kernel_estimation/kernels/nnls_inner_31x31_gamma1/kernels.npy
+  seed: 42
+  sigma_min: 0.01
+  sigma_max: 0.04

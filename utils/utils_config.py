@@ -190,9 +190,9 @@ def read_deblur_config(path):
 
     config = load_config(resolve(path))
     name = config['model']['name']
-    if name not in ('kamir', 'nafnet', 'wiener'):
-        raise ValueError('model.name must be kamir, nafnet or wiener.')
-    if name in ('kamir', 'wiener') and not config.get('kernel'):
+    if name not in ('kamid', 'nafnet', 'wiener'):
+        raise ValueError('model.name must be kamid, nafnet or wiener.')
+    if name in ('kamid', 'wiener') and not config.get('kernel'):
         raise ValueError('A kernel pool and classifier checkpoint are required.')
     if name != 'wiener' and config['model']['initialization'] not in ('pretrained', 'scratch'):
         raise ValueError('initialization must be pretrained or scratch.')

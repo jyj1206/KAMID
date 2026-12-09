@@ -50,7 +50,7 @@ def main():
     if output.exists() and any(output.iterdir()):
         raise FileExistsError(f'Output directory is not empty: {output}')
     dataset = SingleImageDataset(input_dir, split='', lq_dir='', transform=get_transforms('test'))
-    conditioned = name in ('kamir', 'wiener')
+    conditioned = name in ('kamid', 'wiener')
     selections = {}
     predictions = []
     kernels = None

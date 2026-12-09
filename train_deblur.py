@@ -41,8 +41,8 @@ def plot_history(history, path, final_training=False):
 
 
 def main():
-    parser = argparse.ArgumentParser(description='Train KAMIR or an unconditioned restoration backbone.')
-    parser.add_argument('--config', default='config/deblur/kamir_original.yaml')
+    parser = argparse.ArgumentParser(description='Train KAMID or an unconditioned restoration backbone.')
+    parser.add_argument('--config', default='config/deblur/kamid_original.yaml')
     parser.add_argument('--device')
     parser.add_argument('--output-dir')
     parser.add_argument('--resume', help='Resume last.pt in its original output directory')
@@ -64,14 +64,14 @@ def main():
         if resume_path.name != 'last.pt':
             raise ValueError('Resume from last.pt; milestone checkpoints are for evaluation.')
         resume = torch.load(resume_path, map_location='cpu', weights_only=True)
-        if resume.get('format') != 'kamir_deblur_v1' or resume['config'] != config:
+        if resume.get('format') != 'kamid_deblur_v1' or resume['config'] != config:
             raise ValueError('Resume requires the same deblur config, including the iteration budget.')
         if resume_path.parent.resolve() != output.resolve():
             raise ValueError('Resume in the original output directory.')
     elif output.exists() and any(output.iterdir()):
         raise FileExistsError(f'Output directory is not empty: {output}')
 
-    conditioned = config['model']['name'] == 'kamir'
+    conditioned = config['model']['name'] == 'kamid'
     kernels = None
     kernel_metadata = None
     classifier_metadata = None
@@ -166,7 +166,7 @@ def main():
         'validation': 'disabled; all assignment images used for training' if final_training else 'full RGB, no border exclusion, clamped float output before PNG quantization',
     })
     checkpoint = {
-        'format': 'kamir_deblur_v1', 'config': config, 'initialization': initialization,
+        'format': 'kamid_deblur_v1', 'config': config, 'initialization': initialization,
         'train_records': train_records, 'val_records': val_records, 'provenance': provenance,
         'kernels': kernels, 'kernel_metadata': kernel_metadata, 'classifier': classifier_metadata,
     }

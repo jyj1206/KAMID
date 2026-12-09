@@ -1,6 +1,6 @@
 # Final deblur training: all task HQs, no validation or best-checkpoint selection.
 experiment:
-  output_dir: results/deblur/final/kamir_scratch
+  output_dir: results/deblur/final/kamid_scratch_100k
 dataset:
   sources:
   - original
@@ -8,7 +8,7 @@ dataset:
   test_dir: data/GIST_Public_Data/Test/LQ
   crop_size: 256
 model:
-  name: kamir
+  name: kamid
   initialization: scratch
   args:
     width: 32
@@ -38,7 +38,7 @@ runtime:
   amp: true
 training:
   # Set your chosen stopping iteration from the split experiment; no automatic scaling.
-  iterations: 20000
+  iterations: 100000
   batch_size: 20
   optimizer: adamw
   lr: 0.0001

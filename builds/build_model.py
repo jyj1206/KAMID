@@ -1,4 +1,4 @@
-from models.kamir import KAMIR
+from models.kamid import KAMID
 from models.wiener import WienerFilter
 
 
@@ -6,6 +6,6 @@ def build_deblur_model(config):
     model = config['model']
     if model['name'] == 'wiener':
         return WienerFilter(**model['args'])
-    if model['name'] not in ('kamir', 'nafnet'):
+    if model['name'] not in ('kamid', 'nafnet'):
         raise ValueError(f'Unknown restoration model: {model["name"]}')
-    return KAMIR(conditioning=model['name'] == 'kamir', **model['args'])
+    return KAMID(conditioning=model['name'] == 'kamid', **model['args'])

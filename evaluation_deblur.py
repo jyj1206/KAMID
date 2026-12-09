@@ -42,7 +42,7 @@ def main():
 
     device = configure_runtime(config['runtime'], args.device)
     name = config['model']['name']
-    conditioned = name in ('kamir', 'wiener')
+    conditioned = name in ('kamid', 'wiener')
     if args.search_eta and (name != 'wiener' or args.selection != 'classifier'):
         parser.error('--search-eta requires Wiener and classifier selection.')
     if not conditioned and args.selection != 'classifier':

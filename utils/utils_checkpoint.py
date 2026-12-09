@@ -81,7 +81,7 @@ def load_deblur_checkpoint(path, device):
     from utils.utils_io import resolve
 
     checkpoint = torch.load(resolve(path), map_location='cpu', weights_only=True)
-    if checkpoint.get('format') != 'kamir_deblur_v1':
+    if checkpoint.get('format') != 'kamid_deblur_v1':
         raise ValueError('Expected a checkpoint produced by train_deblur.py.')
     model = build_deblur_model(checkpoint['config'])
     model.load_state_dict(checkpoint['model'])

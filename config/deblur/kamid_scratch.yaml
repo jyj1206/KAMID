@@ -1,17 +1,13 @@
 experiment:
-  output_dir: results/deblur/kamir_div2k
+  output_dir: results/deblur/kamid_scratch
 dataset:
-  sources: [original, synthetic, div2k]
+  sources: [original]
   assignments: results/kernel_estimation/assignments.csv
   test_dir: data/GIST_Public_Data/Test/LQ
   crop_size: 256
-  synthetic_dir: data/original_synthetic
-  div2k_synthetic_dir: data/div2k_synthetic
-  div2k_count: 800
 model:
-  name: kamir
-  initialization: pretrained
-  pretrained_weights: weights/nafnet/NAFNet-GoPro-width32.pth
+  name: kamid
+  initialization: scratch
   args:
     width: 32
     encoder_blocks:
@@ -54,8 +50,3 @@ training:
   log_every: 100
   milestones:
   - 20000
-synthetic:
-  kernels: results/kernel_estimation/kernels/nnls_inner_31x31_gamma1/kernels.npy
-  seed: 42
-  sigma_min: 0.01
-  sigma_max: 0.04

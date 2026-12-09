@@ -191,7 +191,7 @@ class SyntheticSplitTests(unittest.TestCase):
         config['experiment'] = {'output_dir': str(self.root / 'run')}
         config['dataset']['crop_size'] = 16
         config['runtime'] = {'device': 'cpu', 'num_threads': 1, 'num_workers': 0, 'seed': 42, 'amp': False}
-        config['model'] = {'name': 'kamir' if conditioned else 'nafnet', 'initialization': 'scratch',
+        config['model'] = {'name': 'kamid' if conditioned else 'nafnet', 'initialization': 'scratch',
                            'args': {'width': 2, 'encoder_blocks': [1, 1, 1, 1], 'middle_blocks': 1,
                                     'decoder_blocks': [1, 1, 1, 1], 'kernel_size': 3,
                                     'embedding_dim': 2, 'train_size': 16}}

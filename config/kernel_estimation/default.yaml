@@ -24,7 +24,7 @@ initial:
   gamma: 1.0
 joint:
   method: nnls_inner
-  size: 51
+  size: 41
   gamma: 1.0
   boundary: zero
   estimation_border: radius  # Inner fitting excludes size//2 pixels.

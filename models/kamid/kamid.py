@@ -4,7 +4,7 @@ from .modules.backbone import NAFBackbone
 from .modules.kernel_encoder import KernelEncoder
 
 
-class KAMIR(nn.Module):
+class KAMID(nn.Module):
     def __init__(self, conditioning=True, embedding_dim=32, kernel_size=31, **backbone):
         super().__init__()
         self.kernel_encoder = KernelEncoder(kernel_size, embedding_dim) if conditioning else None

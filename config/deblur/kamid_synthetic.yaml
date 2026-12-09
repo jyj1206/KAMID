@@ -1,13 +1,15 @@
 experiment:
-  output_dir: results/deblur/kamir_scratch_100k
+  output_dir: results/deblur/kamid_synthetic
 dataset:
-  sources: [original]
+  sources: [original, synthetic]
   assignments: results/kernel_estimation/assignments.csv
   test_dir: data/GIST_Public_Data/Test/LQ
   crop_size: 256
+  synthetic_dir: data/original_synthetic
 model:
-  name: kamir
-  initialization: scratch
+  name: kamid
+  initialization: pretrained
+  pretrained_weights: weights/nafnet/NAFNet-GoPro-width32.pth
   args:
     width: 32
     encoder_blocks:
@@ -35,7 +37,7 @@ runtime:
   num_workers: 4
   amp: true
 training:
-  iterations: 100000  # 장기 scratch 비교
+  iterations: 20000  # optimizer update 수
   batch_size: 20
   optimizer: adamw
   lr: 0.0001
@@ -50,4 +52,8 @@ training:
   log_every: 100
   milestones:
   - 20000
-  - 100000
+synthetic:
+  kernels: results/kernel_estimation/kernels/nnls_inner_31x31_gamma1/kernels.npy
+  seed: 42
+  sigma_min: 0.01
+  sigma_max: 0.04
