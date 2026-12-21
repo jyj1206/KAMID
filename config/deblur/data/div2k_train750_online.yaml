@@ -1,0 +1,17 @@
+dataset:
+  assignments: results/kernel_estimation/assignments.csv
+  external_hq_dir: data/DIV2K/GIST_style_HQ/train
+  external_count: 750
+  div2k_validation_manifest: data/synthetic/div2k_validation_full20/manifest.json
+  synthetic_dir: data/synthetic/div2k_train750_full20_online
+  synthetic_manifest_only: true
+
+synthetic:
+  source: div2k_train
+  kernels: results/kernel_estimation/kernels/nnls_full_41x41_gamma1_replicate/kernels.npy
+  rotations: [0, 90, 180, 270]
+  exclude_original_class: false
+  seed: 42
+  sigma_min: 0.01
+  sigma_max: 0.04
+  boundary: replicate

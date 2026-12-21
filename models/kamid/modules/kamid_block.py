@@ -41,7 +41,8 @@ class KAMIDBlock(nn.Module):
         branch = self.norm1(features)
         if self.adaln1 is not None:
             branch = self.adaln1(branch, embedding)
-        branch = self.sg(self.conv2(self.conv1(branch)))
+        branch = self.conv1(branch)
+        branch = self.sg(self.conv2(branch))
         branch = branch * self.sca(branch)
         features = features + self.dropout1(self.conv3(branch)) * self.beta
 

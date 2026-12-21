@@ -1,12 +1,14 @@
 from torch import nn
 
-from .modules import ClassificationHead, ResNet18Backbone
+from .modules import ClassificationHead, ResNetBackbone
 
 
 class KernelClassifier(nn.Module):
-    def __init__(self, num_classes=5, pretrained=False, weights_dir=None, freeze_bn_stats=True):
+    def __init__(
+        self, num_classes=5, pretrained=False, weights_dir=None, freeze_bn_stats=True, backbone="resnet18"
+    ):
         super().__init__()
-        self.backbone = ResNet18Backbone(pretrained=pretrained, weights_dir=weights_dir)
+        self.backbone = ResNetBackbone(pretrained=pretrained, weights_dir=weights_dir, name=backbone)
         self.head = ClassificationHead(self.backbone.out_channels, num_classes)
         self.freeze_bn_stats = freeze_bn_stats
         self.train()

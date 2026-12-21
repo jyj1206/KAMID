@@ -2,9 +2,11 @@ from torch import nn
 
 
 class KernelEncoder(nn.Module):
-    def __init__(self, kernel_size=31, embedding_dim=32):
+    def __init__(self, kernel_size=41, embedding_dim=32, architecture='mlp'):
         super().__init__()
         self.kernel_size = kernel_size
+        if architecture != 'mlp':
+            raise ValueError(f'Unknown kernel encoder: {architecture}')
         self.layers = nn.Sequential(
             nn.Flatten(1),
             nn.Linear(kernel_size * kernel_size, 128),

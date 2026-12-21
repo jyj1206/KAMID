@@ -24,7 +24,14 @@ def cluster_kernels(kernels, n_clusters, seed, n_init, max_iter):
     if n_clusters < 1 or n_clusters > features.shape[0]:
         raise ValueError("The number of clusters must be between 1 and the number of kernels.")
 
-    model = KMeans(n_clusters=n_clusters, init="k-means++", n_init=n_init, max_iter=max_iter, random_state=seed, algorithm="lloyd")
+    model = KMeans(
+        n_clusters=n_clusters,
+        init="k-means++",
+        n_init=n_init,
+        max_iter=max_iter,
+        random_state=seed,
+        algorithm="lloyd",
+    )
     labels = model.fit_predict(features)
     if len(set(labels.tolist())) != n_clusters:
         raise ValueError("K-means produced fewer clusters than requested. Check the estimated kernels.")

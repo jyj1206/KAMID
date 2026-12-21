@@ -1,107 +1,40 @@
-import torch
-from torch.utils.data import DataLoader, Subset, Sampler
-from torch.utils.data.distributed import DistributedSampler
-
-from datasets import PairedImageDataset, get_transforms
+import random
 
 
-class DistributedEvalSampler(Sampler):
-    def __init__(self, dataset):
-        self.dataset = dataset
-        self.rank = torch.distributed.get_rank()
-        self.world_size = torch.distributed.get_world_size()
-
-    def __iter__(self):
-        return iter(range(self.rank, len(self.dataset), self.world_size))
+class IterationBatchSampler:
+    def __init__(self, size, batch_size, iterations, seed, start=0, *, rank=0, world_size=1):
+        if size < 1 or batch_size < 1 or not 0 <= start <= iterations:
+            raise ValueError('Invalid dataset size, batch size or iteration range.')
+        self.size = size
+        self.batch_size = batch_size
+        self.iterations = iterations
+        self.seed = seed
+        self.start = start
+        if world_size < 1 or not 0 <= rank < world_size:
+            raise ValueError('Invalid batch sampler rank or world size.')
+        self.global_batch_size = batch_size * world_size
+        self.local_offset = rank * batch_size
 
     def __len__(self):
-        return len(range(self.rank, len(self.dataset), self.world_size))
+        return self.iterations - self.start
 
+    def __iter__(self):
+        shuffled_pass = None
+        shuffled_indices = []
+        for iteration in range(self.start, self.iterations):
+            crop_rng = random.Random(self.seed + iteration)
+            rank_batch = []
+            for batch_position in range(self.global_batch_size):
+                pass_index, pass_offset = divmod(
+                    iteration * self.global_batch_size + batch_position, self.size
+                )
+                if pass_index != shuffled_pass:
+                    shuffled_indices = list(range(self.size))
+                    random.Random(self.seed + pass_index).shuffle(shuffled_indices)
+                    shuffled_pass = pass_index
 
-def build_dataloader(config):
-    train_dataset, val_dataset, test_dataset = build_dataset(config)
+                crop_seed = crop_rng.randrange(2**63)
+                if self.local_offset <= batch_position < self.local_offset + self.batch_size:
+                    rank_batch.append((shuffled_indices[pass_offset], crop_seed))
 
-    train_config = config["dataset"]["train"]
-    test_config = config["dataset"]["validation"]
-    runtime_config = config["runtime"]
-
-    distributed = torch.distributed.is_available() and torch.distributed.is_initialized()
-    pin_memory = runtime_config.get("device", "cuda") == "cuda"
-
-    train_sampler = DistributedSampler(train_dataset, shuffle=True) if distributed else None
-    val_sampler = DistributedEvalSampler(val_dataset) if distributed else None
-    test_sampler = DistributedEvalSampler(test_dataset) if distributed else None
-
-    train_loader = DataLoader(
-        train_dataset,
-        batch_size=train_config["batch_size"],
-        shuffle=train_sampler is None,
-        sampler=train_sampler,
-        num_workers=train_config.get("num_workers", 0),
-        pin_memory=pin_memory,
-        drop_last=train_config.get("drop_last", False),
-    )
-
-    val_loader = DataLoader(
-        val_dataset,
-        batch_size=test_config["batch_size"],
-        shuffle=False,
-        sampler=val_sampler,
-        num_workers=test_config.get("num_workers", 0),
-        pin_memory=pin_memory,
-        drop_last=False,
-    )
-
-    test_loader = DataLoader(
-        test_dataset,
-        batch_size=test_config["batch_size"],
-        shuffle=False,
-        sampler=test_sampler,
-        num_workers=test_config.get("num_workers", 0),
-        pin_memory=pin_memory,
-        drop_last=False,
-    )
-
-    return train_loader, val_loader, test_loader
-
-
-def build_dataset(config):
-    train_config = config["dataset"]["train"]
-    test_config = config["dataset"]["validation"]
-
-    val_ratio = config["dataset"].get("val_ratio", 0.1)
-    seed = config["runtime"].get("seed", 42)
-    seed = 42 if seed is None else seed
-
-    train_source = PairedImageDataset(
-        root_dir=train_config["root"],
-        split=train_config["split"],
-        patch_size=train_config.get("patch_size"),
-        transform=get_transforms(split="train"),
-    )
-
-    val_source = PairedImageDataset(
-        root_dir=train_config["root"],
-        split=train_config["split"],
-        patch_size=None,
-        transform=get_transforms(split="validation"),
-    )
-
-    test_dataset = PairedImageDataset(
-        root_dir=test_config["root"],
-        split=test_config["split"],
-        patch_size=None,
-        transform=get_transforms(split="validation"),
-    )
-
-    num_total = len(train_source)
-    num_val = int(num_total * val_ratio)
-    num_train = num_total - num_val
-
-    generator = torch.Generator().manual_seed(seed)
-    indices = torch.randperm(num_total, generator=generator).tolist()
-
-    train_dataset = Subset(train_source, indices[:num_train])
-    val_dataset = Subset(val_source, indices[num_train:])
-
-    return train_dataset, val_dataset, test_dataset
+            yield rank_batch

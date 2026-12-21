@@ -14,7 +14,7 @@ def crop_kernel(kernel, size):
 
     top = height // 2 - size // 2
     left = width // 2 - size // 2
-    return kernel[top:top + size, left:left + size].clone()
+    return kernel[top : top + size, left : left + size].clone()
 
 
 def postprocess_kernel(kernel):
@@ -47,20 +47,36 @@ def apply_kernel(image, kernel):
     return output.squeeze(0)
 
 
+def expand_kernel_rotations(kernels, count):
+    if count == 1:
+        return kernels
+    if count != 4 or kernels.shape[0] != 5:
+        raise ValueError('C4 expansion requires five base kernels.')
+    return torch.stack(
+        [torch.rot90(kernel, rotation, (-2, -1)) for kernel in kernels for rotation in range(4)]
+    )
+
+
 def load_kernel_pool(path, assignments):
     import json
+
     import numpy as np
-    from datasets.classifier_dataset import read_assignments
+
+    from utils.utils_dataset_records import read_assignments
     from utils.utils_io import resolve, sha256
 
     path = resolve(path)
     kernels = np.load(path, allow_pickle=False)
     if (
-        kernels.ndim != 3 or kernels.shape[0] != 5
-        or kernels.shape[1] != kernels.shape[2] or kernels.shape[1] % 2 != 1
-        or not np.isfinite(kernels).all() or (kernels < 0).any()
+        kernels.ndim != 3
+        or kernels.shape[0] != 5
+        or kernels.shape[1] != kernels.shape[2]
+        or kernels.shape[1] % 2 != 1
+        or not np.isfinite(kernels).all()
+        or (kernels < 0).any()
     ):
         raise ValueError('Expected five finite nonnegative square kernels with odd size.')
+
     if not np.allclose(kernels.sum(axis=(1, 2)), 1, atol=1e-5):
         raise ValueError('Kernel sums must be one.')
 
@@ -70,7 +86,11 @@ def load_kernel_pool(path, assignments):
     if scores['settings']['size'] != kernels.shape[1]:
         raise ValueError('Kernel size does not match scores.json.')
     labels = dict(zip(scores['image_ids'], scores['labels']))
-    if len(scores['labels']) != len(scores['image_ids']) or len(labels) != len(scores['image_ids']) or scores.get('error') is not None:
+    if (
+        len(scores['labels']) != len(scores['image_ids'])
+        or len(labels) != len(scores['image_ids'])
+        or scores.get('error') is not None
+    ):
         raise ValueError('Invalid kernel estimation results.')
     if labels != {row['image_id']: row['cluster_id'] for row in rows}:
         raise ValueError('Kernel class IDs do not match assignments.')
@@ -94,11 +114,4 @@ def estimation_border(config, size, method_border, default=None):
         border = size // 2
     if type(border) is not int or border < size // 2:
         raise ValueError(f'Inner estimation border must be at least {size // 2} for size {size}.')
-    return border
-
-
-def evaluation_border(config):
-    border = config.get('evaluation', {}).get('border', config['kernel']['size'] // 2)
-    if type(border) is not int or border < 0:
-        raise ValueError('evaluation.border must be a nonnegative integer.')
     return border

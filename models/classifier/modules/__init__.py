@@ -1,4 +1,4 @@
-from .backbone import ResNet18Backbone
+from .backbone import ResNetBackbone
 from .head import ClassificationHead
 
-__all__ = ['ResNet18Backbone', 'ClassificationHead']
+__all__ = ['ResNetBackbone', 'ClassificationHead']

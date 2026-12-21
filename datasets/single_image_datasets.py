@@ -1,7 +1,8 @@
-import cv2
-
 from pathlib import Path
+
 from torch.utils.data import Dataset
+
+from utils.utils_io import list_lq_pngs, read_opencv_rgb
 
 
 class SingleImageDataset(Dataset):
@@ -14,7 +15,7 @@ class SingleImageDataset(Dataset):
 
         self.lq_dir = self.root_path / self.split / lq_dir
 
-        self.image_paths = self._get_image_paths()
+        self.image_paths = list_lq_pngs(self.lq_dir)
 
     def __len__(self):
         return len(self.image_paths)
@@ -22,31 +23,10 @@ class SingleImageDataset(Dataset):
     def __getitem__(self, idx):
         image_path = self.image_paths[idx]
 
-        image = self._load_image(image_path)
+        image = read_opencv_rgb(image_path)
         filename = image_path.name
 
         if self.transform:
             image = self.transform(image)
 
         return image, filename
-
-    def _get_image_paths(self):
-        if not self.lq_dir.is_dir():
-            raise FileNotFoundError(f"LQ directory not found: {self.lq_dir}")
-
-        image_paths = sorted(self.lq_dir.glob("*.png"))
-
-        if not image_paths:
-            raise FileNotFoundError(f"No images found in {self.lq_dir}")
-
-        return image_paths
-
-    def _load_image(self, path):
-        image = cv2.imread(str(path))
-
-        if image is None:
-            raise FileNotFoundError(f"Failed to load image: {path}")
-
-        image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
-
-        return image

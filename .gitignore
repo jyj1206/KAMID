@@ -239,6 +239,8 @@ checkpoints/
 *.pkl
 
 # Training and experimental results
+/arxiv/
+/submission/
 experiments/
 results/
 outputs/
@@ -311,3 +313,9 @@ Thumbs.db
 # Credentials
 .env.*
 !.env.example
+
+# Paper, figures and DIV2K generation config
+!/KAMID__Kernel_Aware_Modulation_for_Image_Deblurring.pdf
+!/assets/figure[1-4].pdf
+!/assets/figure[1-4].png
+!/config/deblur/data/

@@ -3,11 +3,12 @@ from pathlib import Path
 
 import numpy as np
 import torch
+from scipy.signal import fftconvolve
 
 from kernel_estimation.kernel_ops import apply_kernel
 
 
-def reblur_mse(hq, lq, kernel, border):
+def reblur_mse(hq, lq, kernel, border, boundary="zero"):
     if hq.ndim != 3 or hq.shape[0] != 3 or hq.shape != lq.shape:
         raise ValueError("HQ and LQ must have the same shape (3, H, W).")
     if border < 0 or min(hq.shape[-2:]) <= 2 * border:
@@ -17,8 +18,14 @@ def reblur_mse(hq, lq, kernel, border):
     lq = lq.detach().to(device="cpu", dtype=torch.float64)
     kernel = kernel.detach().to(device="cpu", dtype=torch.float64)
 
-    prediction = apply_kernel(hq, kernel)
-    error = (prediction - lq).square()
+    if boundary == "replicate":
+        radius = kernel.shape[-1] // 2
+        padded = np.pad(hq.numpy(), ((0, 0), (radius, radius), (radius, radius)), mode="edge")
+        prediction = fftconvolve(padded, kernel.numpy()[None], mode="valid", axes=(-2, -1))
+        error = torch.from_numpy(prediction).sub(lq).square()
+    else:
+        error = (apply_kernel(hq, kernel) - lq).square()
+
     mse = error.mean()
     mse_inner = error[:, border:-border, border:-border].mean() if border else mse
     if not torch.isfinite(mse) or not torch.isfinite(mse_inner):
@@ -27,7 +34,7 @@ def reblur_mse(hq, lq, kernel, border):
     return mse.item(), mse_inner.item()
 
 
-def evaluate_kernels(dataset, val_indices, labels, kernels, border):
+def evaluate_kernels(dataset, val_indices, labels, kernels, border, boundary="zero"):
     if len(labels) != len(dataset):
         raise ValueError("The number of labels must match the dataset size.")
     if kernels.ndim != 3 or kernels.shape[0] == 0:
@@ -50,7 +57,7 @@ def evaluate_kernels(dataset, val_indices, labels, kernels, border):
             raise ValueError(f"No kernel for cluster {cluster}.")
 
         hq, lq = dataset[index]
-        mse, mse_inner = reblur_mse(hq, lq, kernels[cluster], border)
+        mse, mse_inner = reblur_mse(hq, lq, kernels[cluster], border, boundary)
         image_id = dataset.image_paths[index][0].stem
         image_scores.append({"image_id": image_id, "cluster_id": cluster, "mse": mse, "mse_inner": mse_inner})
 
@@ -60,7 +67,14 @@ def evaluate_kernels(dataset, val_indices, labels, kernels, border):
         scores = [row for row in image_scores if row["cluster_id"] == cluster]
         if not scores:
             raise ValueError(f"No validation images for cluster {cluster}.")
-        cluster_scores.append({"cluster_id": cluster, "count": len(scores), "mse": sum(row["mse"] for row in scores) / len(scores), "mse_inner": sum(row["mse_inner"] for row in scores) / len(scores)})
+        cluster_scores.append(
+            {
+                "cluster_id": cluster,
+                "count": len(scores),
+                "mse": sum(row["mse"] for row in scores) / len(scores),
+                "mse_inner": sum(row["mse_inner"] for row in scores) / len(scores),
+            }
+        )
 
     mean_mse = sum(row["mse"] for row in image_scores) / len(image_scores)
     mean_mse_inner = sum(row["mse_inner"] for row in image_scores) / len(image_scores)
@@ -71,12 +85,18 @@ def evaluate_and_save(dataset, prepared, result, settings, output_dir, evaluatio
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     image_scores, cluster_scores, mean_mse, mean_mse_inner = [], [], None, None
-    # Ablations pass their comparison region explicitly; final estimation uses the kernel radius.
     if evaluation_border is None:
         evaluation_border = settings["size"] // 2
 
     if result["error"] is None:
-        image_scores, cluster_scores, mean_mse, mean_mse_inner = evaluate_kernels(dataset, prepared["val_indices"], prepared["labels"], result["kernels"], evaluation_border)
+        image_scores, cluster_scores, mean_mse, mean_mse_inner = evaluate_kernels(
+            dataset,
+            prepared["val_indices"],
+            prepared["labels"],
+            result["kernels"],
+            evaluation_border,
+            settings.get("boundary", "zero"),
+        )
     else:
         (output_dir / "figures" / "kernels.png").unlink(missing_ok=True)
 
@@ -97,6 +117,7 @@ def evaluate_and_save(dataset, prepared, result, settings, output_dir, evaluatio
         "mean_mse": mean_mse,
         "mean_mse_inner": mean_mse_inner,
         "evaluation_border": evaluation_border,
+        "evaluation_boundary": settings.get("boundary", "zero"),
         "image_scores": image_scores,
         "cluster_scores": cluster_scores,
         "error": result["error"],

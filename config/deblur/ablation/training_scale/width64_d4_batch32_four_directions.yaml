@@ -1,0 +1,111 @@
+experiment:
+  output_dir: results/deblur/ablation/training_scale/width64_d4_batch32_four_directions
+
+dataset:
+  c4_validation_dir: data/synthetic/validation
+  rotation_count: 4
+  sources: [original, synthetic]
+  assignments: results/kernel_estimation/assignments.csv
+  test_dir: data/GIST_Public_Data/Test/LQ
+  crop_size: 256
+  synthetic_dir: data/synthetic/train_full20
+  synthetic_pair_rotation: true
+  original_pair_rotation: true
+  include_aligned_synthetic: true
+  paired_photometric:
+    probability: 1.0
+    brightness: [0.8, 1.2]
+    contrast: [0.85, 1.15]
+    saturation: [0.7, 1.3]
+  synthetic_hq_reflection: true
+  div2k_validation_manifest: data/synthetic/div2k_validation_full20/manifest.json
+  validation_synthetic_dir: data/synthetic/final_val_full20_online
+
+model:
+  name: kamid
+  initialization: scratch
+  args:
+    width: 64
+    encoder_blocks: [1, 1, 1, 28]
+    middle_blocks: 1
+    decoder_blocks: [1, 1, 1, 1]
+    embedding_dim: 32
+    kernel_size: 41
+    pooling: local
+    train_size: 256
+    conditioning_stages: [0, 1, 2, 3]
+    kernel_input: assigned
+    conditioning_blocks:
+      0: [0]
+      1: [0]
+      2: [0]
+      3: [0]
+
+kernel:
+  path: results/kernel_estimation/kernels/nnls_full_41x41_gamma1_replicate/kernels.npy
+  classifier_weights: results/kernel_classifier/full_replicate_41x41_20class/resnet50/original_plus_synthetic/best_c4.pt
+
+runtime:
+  seed: 42
+  device: cuda
+  num_threads: 4
+  num_workers: 4
+  amp: true
+
+training:
+  iterations: 100000
+  batch_size: 16
+  optimizer: adamw
+  lr: 0.001
+  betas: [0.9, 0.9]
+  weight_decay: 0.001
+  scheduler: cosine
+  grad_clip: 1.0
+  save_every: 1000
+  log_every: 100
+  milestones: [10000, 20000, 30000, 40000, 50000, 60000, 70000, 80000, 90000, 100000]
+  min_lr: 1.0e-07
+  warmup_updates: 0
+  warmup_start_ratio: 0.01
+  reblur_weight: 1
+  loss: l1
+  ema_decay: 0.999
+  early_stopping:
+    monitor: div2k1000.psnr
+    min_updates: 0
+    patience_updates: 10000
+    min_delta: 0.0
+  reblur_target: restored_gt
+  freeze_backbone: false
+  schedule_iterations: 100000
+  reconstruction_details:
+    ssim: 1.0
+    fft: 0.1
+  adaptive_reblur:
+    method: vqgan_gradient_ratio
+    epsilon: 0.0001
+    max_weight: 10000.0
+    scale: 1.0
+    main_weight: 1.0
+    gradient_layer: backbone.ending.weight
+    update_every: 1
+    detach: true
+  gradient_accumulation_steps: 2
+  external_validate_every: 500
+  mode: final
+
+synthetic:
+  rotations: [0, 90, 180, 270]
+  exclude_original_class: false
+  exclude_original_identity: false
+  kernels: results/kernel_estimation/kernels/nnls_full_41x41_gamma1_replicate/kernels.npy
+  seed: 42
+  sigma_min: 0.01
+  sigma_max: 0.04
+  boundary: replicate
+  validation_exclude_original_identity: false
+  validation_manifest_only: true
+
+validation:
+  selection: oracle
+  size_padding: replicate

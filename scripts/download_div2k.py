@@ -30,10 +30,12 @@ def download(url, target):
                         raise RuntimeError('Unexpected Content-Range')
                 else:
                     offset = 0
+
                 expected = response.headers.get('Content-Length')
                 expected = offset + int(expected) if expected is not None else None
                 total = offset
                 last_progress = time.monotonic()
+
                 with part.open('ab' if offset else 'wb') as stream:
                     for chunk in response.iter_content(4 * 1024 * 1024):
                         if not chunk:
@@ -43,8 +45,10 @@ def download(url, target):
                         if time.monotonic() - last_progress > 15:
                             print(f'{target.name}: {total / 1e6:.0f} MB downloaded', flush=True)
                             last_progress = time.monotonic()
+
                 if expected is not None and total != expected:
                     raise IOError(f'Incomplete response: {total} != {expected}')
+
             part.replace(target)
             return
         except (requests.RequestException, IOError) as error:
@@ -75,6 +79,7 @@ def process_split(split, root):
             entry = members[name]
             target = destination / Path(name).name
             content = archive_file.read(entry)
+
             if target.exists():
                 if target.read_bytes() != content:
                     raise FileExistsError(f'Existing image differs from official archive: {target}')
@@ -82,17 +87,21 @@ def process_split(split, root):
                 part = target.with_suffix('.png.part')
                 part.write_bytes(content)
                 part.replace(target)
+
             with Image.open(target) as image:
                 size = list(image.size)
                 mode = image.mode
                 image.verify()
-            rows.append({
-                'file': str(target.relative_to(root)),
-                'bytes': len(content),
-                'sha256': hashlib.sha256(content).hexdigest(),
-                'size': size,
-                'mode': mode,
-            })
+
+            rows.append(
+                {
+                    'file': str(target.relative_to(root)),
+                    'bytes': len(content),
+                    'sha256': hashlib.sha256(content).hexdigest(),
+                    'size': size,
+                    'mode': mode,
+                }
+            )
             if index % 100 == 0 or index == len(expected):
                 print(f'{split}: {index}/{len(expected)} images extracted and verified', flush=True)
     return {
@@ -107,7 +116,9 @@ def process_split(split, root):
 
 
 def main():
-    parser = argparse.ArgumentParser(description='Download and verify DIV2K training and validation HR images.')
+    parser = argparse.ArgumentParser(
+        description='Download and verify DIV2K training and validation HR images.'
+    )
     parser.add_argument('--root', type=Path, default=DEFAULT_ROOT)
     parser.add_argument('--splits', nargs='+', choices=list(SPLITS), default=list(SPLITS))
     parser.add_argument('--workers', type=int, default=2)

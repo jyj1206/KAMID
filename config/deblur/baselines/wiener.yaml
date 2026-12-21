@@ -1,0 +1,33 @@
+experiment:
+  output_dir: results/deblur/baselines/wiener
+
+dataset:
+  assignments: results/kernel_estimation/assignments.csv
+  test_dir: data/GIST_Public_Data/Test/LQ
+  rotation_count: 4
+  c4_validation_dir: data/synthetic/validation
+
+model:
+  name: wiener
+  args:
+    eta: 0.03
+    padding: 64
+    boundary: replicate
+
+kernel:
+  path: results/kernel_estimation/kernels/nnls_full_41x41_gamma1_replicate/kernels.npy
+  classifier_weights: results/kernel_classifier/full_replicate_41x41_20class/resnet50/original_plus_synthetic/best.pt
+
+runtime:
+  seed: 42
+  device: cuda
+  num_threads: 2
+  num_workers: 4
+  amp: true
+
+validation:
+  selection: oracle
+
+synthetic:
+  boundary: replicate
+  kernels: results/kernel_estimation/kernels/nnls_full_41x41_gamma1_replicate/kernels.npy

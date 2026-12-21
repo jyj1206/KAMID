@@ -6,11 +6,14 @@ from torch.nn import functional as F
 
 
 class WienerFilter(nn.Module):
-    def __init__(self, eta=0.001, padding=64):
+    def __init__(self, eta=0.001, padding=64, boundary="reflect"):
         super().__init__()
         if not math.isfinite(eta) or eta <= 0 or type(padding) is not int or padding < 0:
             raise ValueError('eta must be positive and padding must be nonnegative.')
         self.eta = float(eta)
+        if boundary not in ("reflect", "replicate"):
+            raise ValueError("Boundary must be reflect or replicate.")
+        self.boundary = boundary
         self.padding = int(padding)
 
     @staticmethod
@@ -28,11 +31,11 @@ class WienerFilter(nn.Module):
             raise ValueError('One kernel per image is required.')
         height, width = image.shape[-2:]
         border = min(self.padding, height - 1, width - 1)
-        padded = F.pad(image.float(), (border,) * 4, mode='reflect') if border else image.float()
+        padded = F.pad(image.float(), (border,) * 4, mode=self.boundary) if border else image.float()
         transfer = self.psf_to_otf(kernels.float(), padded.shape[-2:])[:, None]
         spectrum = torch.fft.rfft2(padded)
         restored = torch.fft.irfft2(
             transfer.conj() * spectrum / (transfer.abs().square() + self.eta),
             s=padded.shape[-2:],
         )
-        return restored[:, :, border:border + height, border:border + width]
+        return restored[:, :, border : border + height, border : border + width]
